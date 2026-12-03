@@ -40,16 +40,19 @@ cache:
 test:
   stage: test
   image: python:3.13-slim
+  timeout: 40m
   script:
-    - apt-get update -qq && apt-get install -y --no-install-recommends curl ca-certificates libssl3 libkrb5-3 zlib1g gcc python3-dev make
+    - apt-get update -qq && apt-get install -y --no-install-recommends curl ca-certificates libssl3 libkrb5-3 zlib1g
     - curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
     - chmod +x /tmp/dotnet-install.sh
     - /tmp/dotnet-install.sh --runtime dotnet --channel 8.0 --install-dir "$DOTNET_ROOT"
     - rm /tmp/dotnet-install.sh
     - export PATH="$PATH:$DOTNET_ROOT"
-    - python -m pip install --upgrade pip
-    - python -m pip install -e ".[dev]"
-    - python -m pytest --cache-clear -p no:warnings --junitxml=report.xml
+    - python -u -m pip install --upgrade pip
+    - python -u -m pip install --progress-bar off -e ".[dev]"
+    - echo "install finished"
+    - python -u -c "import corems; print('corems', corems.__version__)"
+    - python -u -m pytest --cache-clear -p no:warnings --junitxml=report.xml
   artifacts:
     when: always
     reports:
