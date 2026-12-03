@@ -23,6 +23,13 @@ Thermo `.raw` access uses CoreMS + pythonnet (Mono on macOS/Linux). Follow [Core
 Tests and CLI notes: [cli.md](cli.md) (Developers). Releases: [RELEASING.md](RELEASING.md).
 After a versioned release, make a new Windows shortcut per [INSTALL.md](INSTALL.md).
 
+## GitLab CI
+
+A push runs pytest in `.gitlab-ci.yml` on the Kubernetes runners CoreMS uses
+(`k8s`, `rzr`, `codebuilds`). The image is `python:3.13-slim`. The job installs
+the .NET 8 runtime and sets `PYTHONNET_RUNTIME=coreclr`, as the CoreMS source
+tests do. That Python image has no Tk, so the GUI shell tests skip there.
+
 ## macOS (developers only)
 
 Lab use is **Windows**. macOS is unsupported for operators.

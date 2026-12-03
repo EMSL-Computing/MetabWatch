@@ -450,7 +450,7 @@ def test_settings_from_form_defaults_and_errors(tmp_path: Path) -> None:
 
 
 def test_starter_button_stays_enabled_on_preset_source() -> None:
-    import tkinter as tk
+    tk = pytest.importorskip("tkinter")
 
     from metabwatch.gui.app import MetabWatchApp
 
@@ -477,7 +477,7 @@ def test_starter_button_stays_enabled_on_preset_source() -> None:
 
 
 def test_starter_dialog_fits_untargeted_top_n() -> None:
-    import tkinter as tk
+    tk = pytest.importorskip("tkinter")
 
     from metabwatch.gui.app import StarterConfigDialog
 

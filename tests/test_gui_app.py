@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-import tkinter as tk
-from tkinter import ttk
-
 import pytest
+
+tk = pytest.importorskip("tkinter")
+from tkinter import ttk
 
 from metabwatch.presets import METHOD_KEYS, PRESET_SPECS
 
