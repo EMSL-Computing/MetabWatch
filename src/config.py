@@ -22,6 +22,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from metabwatch.exclude_mz import load_exclude_mz
+
 
 @dataclass(frozen=True)
 class ProcessorConfig:
@@ -157,11 +159,15 @@ class SearchSpaceConfig:
         On-disk location of the search-space CSV. In targeted mode this is
         identical to processor.standards_csv. In untargeted mode this is
         always ``<processor.output_dir>/untargeted_search_space.csv``.
+    exclude_mz : Path | None
+        Optional CSV of m/z values to drop while building the untargeted
+        search space. ``None`` on targeted runs and when the key is omitted.
     """
 
     mode: str
     top_n: int
     csv_path: Path
+    exclude_mz: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -327,6 +333,34 @@ def _normalize_optional_polarity(value: Any, *, context: str) -> str | None:
     return text
 
 
+def _optional_exclude_mz(value: Any, *, context: str) -> str | None:
+    """Return a stripped exclusion-list path, or None when unset."""
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError(f"{context}: exclude_mz must be a path string")
+    text = value.strip()
+    return text or None
+
+
+def _resolved_exclude_mz(
+    value: str | None,
+    *,
+    base_dir: Path,
+    apply: bool,
+) -> Path | None:
+    """Resolve and check an exclusion CSV when untargeted search will use it.
+
+    Targeted runs ignore the path. A set path on an untargeted run must be
+    an existing CSV with a usable ``mz`` column.
+    """
+    if not apply or not value:
+        return None
+    path = _resolve_path(base_dir, value)
+    load_exclude_mz(path)
+    return path
+
+
 def _normalize_project_id(value: Any) -> str:
     """Return a stripped run-filter substring, or empty when unset."""
     if value is None:
@@ -362,6 +396,7 @@ class _NormalizedConfig:
     backoff_multiplier: float
     polarity: str | None = None
     project_id: str = ""
+    exclude_mz: str | None = None
 
 
 def _normalize_simplified(payload: dict[str, Any]) -> _NormalizedConfig:
@@ -426,6 +461,7 @@ def _normalize_simplified(payload: dict[str, Any]) -> _NormalizedConfig:
             payload.get("polarity"), context=context
         ),
         project_id=_normalize_project_id(payload.get("run-filter")),
+        exclude_mz=_optional_exclude_mz(payload.get("exclude_mz"), context=context),
     )
 
 
@@ -508,6 +544,9 @@ def _normalize_legacy(payload: dict[str, Any]) -> _NormalizedConfig:
         project_id=_normalize_project_id(
             payload.get("run-filter", watcher.get("run-filter"))
         ),
+        exclude_mz=_optional_exclude_mz(
+            search_space_payload.get("exclude_mz"), context="legacy config"
+        ),
     )
 
 
@@ -519,6 +558,12 @@ def _build_pipeline_config(
     output_dir = _resolve_path(base_dir, normalized.output_dir)
     params_path = _resolve_path(base_dir, normalized.params_path)
     raw_dir = _resolve_path(base_dir, normalized.raw_dir)
+
+    exclude_mz_path = _resolved_exclude_mz(
+        normalized.exclude_mz,
+        base_dir=base_dir,
+        apply=normalized.mode == "untargeted",
+    )
 
     if normalized.mode == "untargeted":
         search_space_csv = output_dir / "untargeted_search_space.csv"
@@ -570,6 +615,7 @@ def _build_pipeline_config(
             mode=normalized.mode,
             top_n=normalized.top_n,
             csv_path=search_space_csv,
+            exclude_mz=exclude_mz_path,
         ),
         max_retries=normalized.max_retries,
         initial_backoff_sec=normalized.initial_backoff_sec,

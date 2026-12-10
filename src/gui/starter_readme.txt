@@ -77,6 +77,14 @@ top_n  (untargeted only)
     keep as the search list, after dropping likely 13C isotopologues.
     Default is 100.
 
+exclude_mz  (untargeted, optional)
+    Path to exclude_mz.csv in this folder, when you chose an exclusion
+    list in Create custom config. That CSV has one mz column. A peak
+    within mz_tolerance_ppm of a listed mass is left out of the search
+    list before top_n. Omit this key to keep every mass. If you change
+    the list after a run, delete untargeted_search_space.csv in the
+    output folder so the list is built again.
+
 mz_tolerance_ppm
     How close a measured m/z must be to a listed compound, in parts
     per million. Default here is 5.

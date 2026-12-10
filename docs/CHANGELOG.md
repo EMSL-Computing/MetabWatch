@@ -7,6 +7,10 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Untargeted runs can skip masses in a CSV (`mz` column). Matching peaks are dropped when the search list is built, before Top N, using the run's m/z tolerance. Set `exclude_mz` in the JSON, `--exclude-mz` on a preset run, or **Exclude m/z** in the window. Leave it unset to keep every mass. Delete `untargeted_search_space.csv` after you change the list so the search space is built again.
+
 ### Fixed
 
 - Targeted runs keep the five loudest peaks in each compound window before integration and MS1 association. Noise peaks in a wide retention-time window are no longer integrated or read as spectra. `min_area` still decides which of those peaks is reported.

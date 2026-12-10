@@ -191,6 +191,56 @@ def test_resolve_json_loads_config(tmp_path: Path) -> None:
     assert cfg.search_space.mode == "targeted"
 
 
+def test_untargeted_exclude_mz_must_exist(tmp_path: Path) -> None:
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    req = GuiRunRequest(
+        source="preset",
+        method="hilic_metab_pnnl",
+        search="untargeted",
+        input_folder=str(raw),
+        output_folder=str(tmp_path / "out"),
+        exclude_mz=str(tmp_path / "missing.csv"),
+    )
+    err = validate_request(req)
+    assert err is not None
+    assert "Exclusion list" in err
+
+
+def test_resolve_preset_exclude_mz(tmp_path: Path) -> None:
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    exclude = tmp_path / "exclude.csv"
+    exclude.write_text("mz\n146.0453\n", encoding="utf-8")
+    req = GuiRunRequest(
+        source="preset",
+        method="rp_metab_pnnl",
+        search="untargeted",
+        input_folder=str(raw),
+        output_folder=str(tmp_path / "out"),
+        exclude_mz=str(exclude),
+    )
+    assert validate_request(req) is None
+    cfg = resolve_config(req)
+    assert cfg.search_space.exclude_mz == exclude.resolve()
+
+
+def test_targeted_preset_ignores_exclude_mz_field(tmp_path: Path) -> None:
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    req = GuiRunRequest(
+        source="preset",
+        method="hilic_metab_pnnl",
+        search="targeted",
+        input_folder=str(raw),
+        output_folder=str(tmp_path / "out"),
+        exclude_mz=str(tmp_path / "missing.csv"),
+    )
+    assert validate_request(req) is None
+    cfg = resolve_config(req)
+    assert cfg.search_space.exclude_mz is None
+
+
 def test_resolve_raises_on_invalid_preset(tmp_path: Path) -> None:
     req = GuiRunRequest(
         source="preset",

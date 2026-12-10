@@ -87,6 +87,7 @@ def test_simplified_untargeted_without_qc_compounds(
     assert cfg.search_space.csv_path == expected_csv
     assert cfg.processor.standards_csv == expected_csv
     assert cfg.watcher.sample_name_regex == "QC_Metab_(.+)"
+    assert cfg.search_space.exclude_mz is None
     # Defaults when optional knobs omitted
     assert cfg.processor.mz_tolerance_ppm == 5.0
     assert cfg.processor.rt_tolerance == 0.5
@@ -243,6 +244,78 @@ def test_legacy_untargeted_still_loads(
         project_root / "data/results_out/untargeted_search_space.csv"
     )
     assert cfg.watcher.sample_name_regex is None
+    assert cfg.search_space.exclude_mz is None
+
+
+def test_untargeted_exclude_mz_is_checked(tmp_path: Path) -> None:
+    exclude = tmp_path / "exclude.csv"
+    exclude.write_text("mz\n146.0453\n", encoding="utf-8")
+    config_path = _write_json(
+        tmp_path / "untargeted.json",
+        {
+            "input_folder": "raw",
+            "output_folder": "out",
+            "corems_params": "corems.toml",
+            "targeted": False,
+            "sample_name_regex": "(?i)Pool",
+            "exclude_mz": "exclude.csv",
+        },
+    )
+    cfg = load_pipeline_config(config_path, tmp_path)
+    assert cfg.search_space.exclude_mz == exclude.resolve()
+
+
+def test_targeted_ignores_exclude_mz(tmp_path: Path) -> None:
+    config_path = _write_json(
+        tmp_path / "targeted.json",
+        {
+            "input_folder": "raw",
+            "output_folder": "out",
+            "corems_params": "corems.toml",
+            "targeted": True,
+            "qc_compounds": "qc.csv",
+            "sample_name_regex": "QC_",
+            "exclude_mz": "missing.csv",
+        },
+    )
+    cfg = load_pipeline_config(config_path, tmp_path)
+    assert cfg.search_space.mode == "targeted"
+    assert cfg.search_space.exclude_mz is None
+
+
+def test_untargeted_exclude_mz_missing_file_raises(tmp_path: Path) -> None:
+    config_path = _write_json(
+        tmp_path / "untargeted.json",
+        {
+            "input_folder": "raw",
+            "output_folder": "out",
+            "corems_params": "corems.toml",
+            "targeted": False,
+            "sample_name_regex": "(?i)Pool",
+            "exclude_mz": "missing.csv",
+        },
+    )
+    with pytest.raises(FileNotFoundError, match="Exclusion list"):
+        load_pipeline_config(config_path, tmp_path)
+
+
+def test_legacy_exclude_mz_loads(tmp_path: Path) -> None:
+    exclude = tmp_path / "exclude.csv"
+    exclude.write_text("mz\n200.1\n", encoding="utf-8")
+    config_path = _write_json(
+        tmp_path / "legacy.json",
+        {
+            "processor": {"params_path": "corems.toml", "output_dir": "out"},
+            "watcher": {"raw_dir": "raw"},
+            "search_space": {
+                "mode": "untargeted",
+                "top_n": 10,
+                "exclude_mz": "exclude.csv",
+            },
+        },
+    )
+    cfg = load_pipeline_config(config_path, tmp_path)
+    assert cfg.search_space.exclude_mz == exclude.resolve()
 
 
 def test_mixed_formats_rejected(tmp_path: Path, project_root: Path) -> None:
