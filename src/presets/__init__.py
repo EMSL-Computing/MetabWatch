@@ -73,6 +73,19 @@ _SAMPLE_REGEX = {
 }
 
 
+def _preset_exclude_mz(exclude_mz: str | Path | None, search: str) -> str | None:
+    """Return an absolute exclusion-list path for untargeted presets.
+
+    Targeted search ignores the path. An empty value is the same as omitting it.
+    """
+    if search != "untargeted" or exclude_mz is None:
+        return None
+    text = str(exclude_mz).strip()
+    if not text:
+        return None
+    return str(Path(text).expanduser().resolve())
+
+
 def _asset_path(method: str, filename: str) -> Path:
     """Return the on-disk path to a packaged preset asset."""
     base = Path(__file__).resolve().parent / method / filename
@@ -88,6 +101,7 @@ def build_pipeline_config(
     output_folder: Path | str,
     polarity: str | None = None,
     project_id: str = "",
+    exclude_mz: str | Path | None = None,
 ) -> PipelineConfig:
     """Build a :class:`PipelineConfig` for a standard method × search mode.
 
@@ -107,6 +121,9 @@ def build_pipeline_config(
     project_id
         Optional run filter: case-insensitive filename-stem substring.
         Empty means no extra filter; the preset sample-name regex still applies.
+    exclude_mz
+        Optional CSV of m/z values to drop while building an untargeted
+        search space. Ignored for targeted search.
 
     Returns
     -------
@@ -168,6 +185,7 @@ def build_pipeline_config(
         backoff_multiplier=2.0,
         polarity=_normalize_optional_polarity(polarity, context="preset"),
         project_id=_normalize_project_id(project_id),
+        exclude_mz=_preset_exclude_mz(exclude_mz, search_key),
     )
     # Absolute paths already; base_dir is only used for any remaining relatives.
     return _build_pipeline_config(normalized, base_dir=Path.cwd())

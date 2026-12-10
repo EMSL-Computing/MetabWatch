@@ -328,6 +328,7 @@ def _ensure_untargeted_search_space(
         top_n=config.search_space.top_n,
         mz_tolerance_ppm=config.processor.mz_tolerance_ppm,
         expected_polarity=expected_polarity,
+        exclude_mz=config.search_space.exclude_mz,
     )
     polarity = diagnostic_df.attrs.get("polarity")
     if polarity is None:
@@ -913,6 +914,17 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         ),
     )
     parser.add_argument(
+        "--exclude-mz",
+        type=Path,
+        default=None,
+        help=(
+            "Optional CSV of m/z values to leave out of an untargeted search "
+            "space (column: mz). Uses the method m/z tolerance. "
+            "Only with --search untargeted. For --config, set exclude_mz "
+            "in the JSON."
+        ),
+    )
+    parser.add_argument(
         "--run-filter",
         default=None,
         dest="project_id",
@@ -952,6 +964,10 @@ def resolve_config_from_args(args: argparse.Namespace) -> PipelineConfig:
             raise ValueError(
                 "Use --run-filter with preset flags, or set run-filter in the JSON."
             )
+        if args.exclude_mz is not None:
+            raise ValueError(
+                "Use --exclude-mz with preset flags, or set exclude_mz in the JSON."
+            )
         return load_pipeline_config(args.config)
     if using_preset:
         missing = [
@@ -969,6 +985,8 @@ def resolve_config_from_args(args: argparse.Namespace) -> PipelineConfig:
                 "Preset mode requires --method, --search, --input, and --output. "
                 f"Missing: {', '.join(missing)}"
             )
+        if args.exclude_mz is not None and args.search != "untargeted":
+            raise ValueError("--exclude-mz is only used with --search untargeted.")
         return build_pipeline_config(
             args.method,
             args.search,
@@ -976,6 +994,7 @@ def resolve_config_from_args(args: argparse.Namespace) -> PipelineConfig:
             args.output,
             polarity=args.polarity,
             project_id=args.project_id or "",
+            exclude_mz=args.exclude_mz,
         )
     raise ValueError(
         "Provide --method/--search/--input/--output for a standard run, "
