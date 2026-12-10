@@ -1,0 +1,60 @@
+# Unit tests on the same Kubernetes runners as CoreMS.
+# Tags select the runner. A push runs one pipeline; opening a merge request
+# for that push does not start a second one.
+
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_COMMIT_TAG'
+    - if: '$CI_PIPELINE_SOURCE == "schedule" || $CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "pipeline"'
+    - when: never
+
+default:
+  tags:
+    - k8s
+    - rzr
+    - codebuilds
+
+stages:
+  - test
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  PIP_ROOT_USER_ACTION: ignore
+  # CoreMS / pythonnet load .NET. The invariant mode avoids a libicu crash
+  # in the slim image. coreclr is the Linux runtime CoreMS CI uses.
+  PYTHONNET_RUNTIME: coreclr
+  DOTNET_ROOT: /usr/local/dotnet
+  DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: "1"
+  # Undersized pods make the install slow. Same requests as the CoreMS jobs.
+  KUBERNETES_CPU_REQUEST: "2"
+  KUBERNETES_CPU_LIMIT: "4"
+  KUBERNETES_MEMORY_REQUEST: 4Gi
+  KUBERNETES_MEMORY_LIMIT: 8Gi
+
+cache:
+  key: "$CI_COMMIT_REF_SLUG"
+  paths:
+    - .cache/pip
+
+test:
+  stage: test
+  image: python:3.13-slim
+  timeout: 40m
+  script:
+    - apt-get update -qq && apt-get install -y --no-install-recommends curl ca-certificates libssl3 libkrb5-3 zlib1g
+    - curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
+    - chmod +x /tmp/dotnet-install.sh
+    - /tmp/dotnet-install.sh --runtime dotnet --channel 8.0 --install-dir "$DOTNET_ROOT"
+    - rm /tmp/dotnet-install.sh
+    - export PATH="$PATH:$DOTNET_ROOT"
+    - python -u -m pip install --upgrade pip
+    - python -u -m pip install --progress-bar off -e ".[dev]"
+    - echo "install finished"
+    - python -u -c "import corems; print('corems', corems.__version__)"
+    - python -u -m pytest --cache-clear -p no:warnings --junitxml=report.xml
+  artifacts:
+    when: always
+    reports:
+      junit: report.xml
+    expire_in: 7 days

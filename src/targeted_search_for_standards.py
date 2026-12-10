@@ -47,6 +47,11 @@ REQUIRED_STANDARDS_COLUMNS = {
     "polarity",
 }
 
+# Loudest apexes in each target window. Integration can drop the single loudest
+# peak when it is shorter than the consecutive-scan minimum, so a few spares
+# stay. This is not a config setting.
+_FEATURES_KEPT_PER_TARGET = 5
+
 
 def _target_trace_col(compound_name: str) -> str:
     """Return deterministic trace column name for target-based EIC extraction."""
@@ -181,6 +186,51 @@ def _build_eics_for_mz_list(
             time=merged["scan_time"].to_numpy(),
             eic=merged["intensity"].to_numpy(),
         )
+
+
+def _keep_top_features_per_target(
+    lcms_obj: object,
+    target_df: pd.DataFrame,
+    mz_tolerance_ppm: float,
+    rt_tolerance: float,
+    k: int = _FEATURES_KEPT_PER_TARGET,
+) -> None:
+    """Keep the loudest mass features in each target window.
+
+    The reported hit is the highest-intensity feature in the window that still
+    has enough area. Integration and MS1 association run once per feature, so
+    the features that cannot win are removed first. A feature that sits in more
+    than one window is kept once.
+    """
+    features = getattr(lcms_obj, "mass_features", None) or {}
+    before = len(features)
+    if before == 0 or k <= 0:
+        lcms_obj.mass_features = {}
+        print(f"[targeted] kept 0 of {before} mass features")
+        return
+
+    measured = [
+        (mf_id, float(mf.mz), float(mf.retention_time), float(mf.intensity))
+        for mf_id, mf in features.items()
+    ]
+    keep: set = set()
+    mz_values = target_df["mz"].astype(float)
+    rt_values = target_df["retention_time"].astype(float)
+    for mz_target, rt_target in zip(mz_values, rt_values):
+        tolerance = mz_target * mz_tolerance_ppm / 1e6
+        hits = [
+            (intensity, mf_id)
+            for mf_id, mz, rt, intensity in measured
+            if abs(mz - mz_target) <= tolerance and abs(rt - rt_target) <= rt_tolerance
+        ]
+        # Stable: an equal intensity keeps the feature found first.
+        hits.sort(key=lambda item: item[0], reverse=True)
+        keep.update(mf_id for _, mf_id in hits[:k])
+
+    lcms_obj.mass_features = {
+        mf_id: feature for mf_id, feature in features.items() if mf_id in keep
+    }
+    print(f"[targeted] kept {len(lcms_obj.mass_features)} of {before} mass features")
 
 
 def _extract_acquisition_time_iso(parser: object, lcms_obj: object) -> str:
@@ -411,9 +461,15 @@ def process_raw_to_observed_features_df(
         align_peak_picking_to_ms1_format(lcms_obj)
 
         lcms_obj.find_mass_features(targeted_search=True, target_search_dict=target_search_dict)
+        _keep_top_features_per_target(
+            lcms_obj,
+            target_df,
+            mz_tolerance_ppm,
+            rt_tolerance,
+        )
         if integrate_mass_features:
-            # Keep the full feature set: do not drop failed/duplicate peaks so
-            # intensity-based match selection stays stable vs pre-integration runs.
+            # Do not drop failed or duplicate peaks. Intensity-based match
+            # selection stays stable against runs that skip integration.
             lcms_obj.integrate_mass_features(drop_if_fail=False, drop_duplicates=False)
         lcms_obj.add_associated_ms1()
         if cluster_mass_features:

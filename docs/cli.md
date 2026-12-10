@@ -80,6 +80,9 @@ folder’s `README.txt` for operator help; this section is the field list.
 Leave `poll_interval_sec`, `stability_wait_sec`, `discovery_mode`, retries, and
 plot flags at defaults unless you have a reason.
 
+`min_area` is applied after peak detection. It changes which peaks are written
+and leaves the detection work the same.
+
 ### Compound CSV columns (targeted)
 
 `compound_name,ion_type,mz,retention_time,polarity`

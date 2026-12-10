@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
-import tkinter as tk
-from tkinter import ttk
-
 import pytest
+
+# The module exists in the official image; the Tk shared library may not.
+# pytest.importorskip skips only ModuleNotFoundError, so catch the load error.
+try:
+    import tkinter as tk
+    from tkinter import ttk
+except ImportError as exc:
+    pytest.skip(f"tkinter not usable: {exc}", allow_module_level=True)
 
 from metabwatch.presets import METHOD_KEYS, PRESET_SPECS
 

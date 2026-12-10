@@ -7,6 +7,10 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Targeted runs keep the five loudest peaks in each compound window before integration and MS1 association. Noise peaks in a wide retention-time window are no longer integrated or read as spectra. `min_area` still decides which of those peaks is reported.
+
 ## [0.5.1] - 2026-11-10
 
 ### Changed
