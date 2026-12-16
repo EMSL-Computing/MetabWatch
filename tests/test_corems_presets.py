@@ -23,7 +23,8 @@ except ImportError:  # pragma: no cover
 _PRESETS = Path(__file__).resolve().parents[1] / "src" / "presets"
 
 # Keys MetabWatch actually uses that differ from CoreMS 4.2.0 defaults.
-# Targeted files omit the untargeted intensity floors and the time window.
+# Both search modes set the persistent-homology floors. Only untargeted
+# sets the retention-time window.
 _SHARED_LC_KEYS = {
     "smooth_window",
     "consecutive_scan_min",
@@ -34,10 +35,9 @@ _SHARED_LC_KEYS = {
     "mass_feature_attribute_filter_dict",
     "verbose_processing",
 }
-_UNTARGETED_LC_KEYS = {
+_PH_FLOOR_KEYS = {
     "ph_inten_min_rel",
     "ph_persis_min_rel",
-    "peak_picking_time_range",
 }
 _SEARCHES = ("targeted", "untargeted")
 
@@ -62,9 +62,9 @@ _EXPECTED_KEYS = {
 
 
 def _expected_keys(method: str, search: str) -> set[str]:
-    keys = set(_EXPECTED_KEYS[method])
+    keys = set(_EXPECTED_KEYS[method]) | _PH_FLOOR_KEYS
     if search == "untargeted":
-        keys |= _UNTARGETED_LC_KEYS
+        keys.add("peak_picking_time_range")
     return keys
 
 
@@ -107,8 +107,8 @@ def test_preset_toml_loads_on_corems_defaults(method: str, search: str) -> None:
         assert start == 1.2
         assert math.isinf(end) and end > 0
     else:
-        assert lc.ph_inten_min_rel == default.ph_inten_min_rel
-        assert lc.ph_persis_min_rel == default.ph_persis_min_rel
+        assert lc.ph_inten_min_rel == 0.0
+        assert lc.ph_persis_min_rel == 0.0
         assert lc.ph_inten_min_abs == default.ph_inten_min_abs
         assert lc.peak_picking_time_range is None
     expected_rt_cluster = 0.15 if method.startswith("hilic_") else 0.1

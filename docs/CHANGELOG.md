@@ -9,7 +9,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- MetabWatch uses CoreMS 4.2.0. Each packaged method has `corems_targeted.toml` and `corems_untargeted.toml`. Targeted presets keep CoreMS's persistent-homology floors: 0.001 relative intensity, 0.001 relative persistence, and no absolute floor. Untargeted presets keep the 0.003 floors. HILIC still clusters within 0.15 min and RP within 0.10 min.
+- MetabWatch uses CoreMS 4.2.0. Each packaged method has `corems_targeted.toml` and `corems_untargeted.toml`. Targeted presets set the persistent-homology floors to 0, which is how targeted search behaved before CoreMS applied those floors. The absolute floor stays at 0. Untargeted presets keep the 0.003 floors. HILIC still clusters within 0.15 min and RP within 0.10 min.
 - Untargeted presets keep mass-feature apexes from 1.2 min through the end of the run. Targeted presets leave that window unset. An existing custom CoreMS file stays as it is. Create custom config copies the RP file for the search mode you choose.
 
 ### Added

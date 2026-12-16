@@ -1,12 +1,14 @@
 # CoreMS 4.2.0 LC-MS overrides for targeted MetabWatch preset runs.
 # Omitted LiquidChromatograph keys keep CoreMS defaults.
-# Persistent-homology floors stay at the CoreMS defaults.
+# Persistent-homology intensity and persistence floors are 0.
 
 [LiquidChromatograph]
 smooth_window = 9
 consecutive_scan_min = 5
 min_peak_datapoints = 2.0
 ph_smooth_it = 0
+ph_inten_min_rel = 0.0
+ph_persis_min_rel = 0.0
 mass_feature_cluster_rt_tolerance = 0.15
 remove_redundant_mass_features = true
 remove_mass_features_by_peak_metrics = true
