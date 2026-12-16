@@ -83,9 +83,16 @@ def default_sample_name_regex(targeted: bool) -> str:
     return RP_TARGETED_REGEX if targeted else RP_UNTARGETED_REGEX
 
 
+def packaged_corems_filename(targeted: bool) -> str:
+    """Packaged RP CoreMS filename for targeted or untargeted search."""
+    if targeted:
+        return "corems_targeted.toml"
+    return "corems_untargeted.toml"
+
+
 def rp_packaged_dir() -> Path:
     """Directory of shipped RP CoreMS / QC files (read-only for this writer)."""
-    return _asset_path(RP_METHOD, COREMS_FILENAME).parent
+    return _asset_path(RP_METHOD, packaged_corems_filename(True)).parent
 
 
 def normalize_config_folder_name(name: str) -> str:
@@ -265,7 +272,7 @@ def write_rp_starter_folder(
     *,
     overwrite: bool = False,
 ) -> StarterWriteResult:
-    """Copy the RP CoreMS TOML into ``dest_dir`` and write starter files.
+    """Copy the RP CoreMS file for this search mode into ``dest_dir``.
 
     Targeted folders get a header-only ``monitored_compounds.csv`` (no packaged
     RP compound rows). Every folder gets ``README.txt`` from
@@ -317,7 +324,8 @@ def write_rp_starter_folder(
 
     written: list[Path] = []
     toml_dest = dest / COREMS_FILENAME
-    shutil.copy2(_asset_path(RP_METHOD, COREMS_FILENAME), toml_dest)
+    source_name = packaged_corems_filename(settings.targeted)
+    shutil.copy2(_asset_path(RP_METHOD, source_name), toml_dest)
     written.append(toml_dest)
     if settings.targeted:
         csv_dest = dest / COMPOUNDS_CSV_FILENAME

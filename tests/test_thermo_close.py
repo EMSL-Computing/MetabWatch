@@ -18,7 +18,7 @@ _PARAMS = (
     / "src"
     / "presets"
     / "hilic_metab_pnnl"
-    / "corems.toml"
+    / "corems_untargeted.toml"
 )
 
 

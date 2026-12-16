@@ -1,8 +1,9 @@
 """Built-in PNNL Standard RP / HILIC metabolomics pipeline presets.
 
 Scientific assets (CoreMS TOML + QC compound CSVs) ship as package data under
-``metabwatch.presets.<method_key>/``. Packaged ``corems.toml`` files list only
-LC-MS keys that differ from CoreMS 4.1.0 defaults and that MetabWatch uses
+``metabwatch.presets.<method_key>/``. Each method ships
+``corems_targeted.toml`` and ``corems_untargeted.toml``. Those files list only
+LC-MS keys that differ from CoreMS 4.2.0 defaults and that MetabWatch uses
 (peak picking, EIC integration, clustering). Call :func:`build_pipeline_config`
 for standard method × search modes; the CLI and GUI both use this API.
 
@@ -149,7 +150,7 @@ def build_pipeline_config(
         )
 
     spec = PRESET_SPECS[method_key]
-    params = _asset_path(method_key, "corems.toml")
+    params = _asset_path(method_key, f"corems_{search_key}.toml")
     standards = (
         _asset_path(method_key, "qc_compounds.csv")
         if search_key == "targeted"

@@ -113,6 +113,9 @@ def test_untargeted_write_skips_qc_csv_and_loads(tmp_path: Path) -> None:
 
     assert (dest / CONFIG_FILENAME).is_file()
     assert (dest / COREMS_FILENAME).is_file()
+    assert (dest / COREMS_FILENAME).read_bytes() == (
+        rp_packaged_dir() / "corems_untargeted.toml"
+    ).read_bytes()
     assert (dest / README_FILENAME).is_file()
     assert (dest / README_FILENAME).read_text(encoding="utf-8") == starter_readme_text()
     assert not (dest / COMPOUNDS_CSV_FILENAME).exists()
@@ -248,7 +251,7 @@ def test_numeric_defaults_match_rp_thresholds(tmp_path: Path) -> None:
 
 def test_packaged_rp_assets_unchanged_after_write(tmp_path: Path) -> None:
     packaged = rp_packaged_dir()
-    toml_src = packaged / COREMS_FILENAME
+    toml_src = packaged / "corems_targeted.toml"
     csv_src = packaged / PACKAGED_CSV_FILENAME
     toml_before = toml_src.read_bytes()
     csv_before = csv_src.read_bytes()
