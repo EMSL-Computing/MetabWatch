@@ -13,7 +13,8 @@ What to do next
    at least one compound for the polarity you are acquiring (positive or
    negative).
 2. Optionally edit corems.toml if you need different CoreMS settings.
-   It is a copy of the PNNL Standard RP Metabolomics method.
+   It is a copy of the PNNL Standard RP Metabolomics file for the search
+   mode you chose (targeted or untargeted).
 3. In MetabWatch, Config source should already be Custom JSON pointing at
    metabwatch_config.json. Click Start.
 4. To reuse later: Custom JSON -> Browse -> this metabwatch_config.json.
@@ -50,7 +51,7 @@ output_folder
 
 corems_params
     Path to corems.toml in this folder. That file is a copy of the
-    PNNL Standard RP Metabolomics CoreMS settings.
+    PNNL Standard RP Metabolomics CoreMS settings for this search mode.
 
 targeted
     true  = look for the compounds listed in monitored_compounds.csv

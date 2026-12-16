@@ -93,7 +93,7 @@ def test_untargeted_calls_add_peak_metrics_after_integrate(
         / "src"
         / "presets"
         / "rp_metab_pnnl"
-        / "corems.toml"
+        / "corems_untargeted.toml"
     )
     out = tmp_path / "untargeted_search_space.csv"
     fake = _FakeLcms()
@@ -145,7 +145,7 @@ def test_exclusion_list_drops_matches_before_top_n(
         / "src"
         / "presets"
         / "rp_metab_pnnl"
-        / "corems.toml"
+        / "corems_untargeted.toml"
     )
     out = tmp_path / "untargeted_search_space.csv"
     exclude = tmp_path / "exclude.csv"
@@ -228,7 +228,7 @@ def test_untargeted_top_n_is_applied_after_dropping_c13(
         / "src"
         / "presets"
         / "rp_metab_pnnl"
-        / "corems.toml"
+        / "corems_untargeted.toml"
     )
     out = tmp_path / "untargeted_search_space.csv"
     # Largest peak is a 13C satellite; after the drop, top_n=2 keeps the two
@@ -279,7 +279,7 @@ def test_untargeted_skips_locked_mismatch_before_ms1_load(
         / "src"
         / "presets"
         / "rp_metab_pnnl"
-        / "corems.toml"
+        / "corems_untargeted.toml"
     )
     out = tmp_path / "untargeted_search_space.csv"
 

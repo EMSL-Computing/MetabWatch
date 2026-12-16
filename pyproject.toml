@@ -36,7 +36,7 @@ dependencies = [
     "pandas",
     "matplotlib",
     "tqdm",
-    "CoreMS==4.1.0",
+    "CoreMS==4.2.0",
     "watchdog>=4.0.0",
 ]
 
