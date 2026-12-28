@@ -7,6 +7,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-28
+
 ### Changed
 
 - MetabWatch uses CoreMS 4.2.0. Each packaged method has `corems_targeted.toml` and `corems_untargeted.toml`. Targeted presets set the persistent-homology floors to 0, which is how targeted search behaved before CoreMS applied those floors. The absolute floor stays at 0. Untargeted presets keep the 0.003 floors. HILIC still clusters within 0.15 min and RP within 0.10 min.
