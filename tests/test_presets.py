@@ -110,7 +110,7 @@ def test_build_pipeline_config_matrix(
     assert cfg.polarity is None
     assert cfg.watcher.project_id == ""
     assert cfg.processor.params_path.is_file()
-    assert cfg.processor.params_path.name == "corems.toml"
+    assert cfg.processor.params_path.name == f"corems_{expect_mode}.toml"
     if expect_mode == "targeted":
         assert cfg.processor.standards_csv.is_file()
         assert cfg.processor.standards_csv.name == "qc_compounds.csv"

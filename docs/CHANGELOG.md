@@ -7,6 +7,21 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-28
+
+### Changed
+
+- MetabWatch uses CoreMS 4.2.0. Each packaged method has `corems_targeted.toml` and `corems_untargeted.toml`. Targeted presets set the persistent-homology floors to 0, which is how targeted search behaved before CoreMS applied those floors. The absolute floor stays at 0. Untargeted presets keep the 0.003 floors. HILIC still clusters within 0.15 min and RP within 0.10 min.
+- Untargeted presets keep mass-feature apexes from 1.2 min through the end of the run. Targeted presets leave that window unset. An existing custom CoreMS file stays as it is. Create custom config copies the RP file for the search mode you choose.
+
+### Added
+
+- Untargeted runs can skip masses in a CSV (`mz` column). Matching peaks are dropped when the search list is built, before Top N, using the run's m/z tolerance. Set `exclude_mz` in the JSON, `--exclude-mz` on a preset run, or **Exclude m/z** in the window. Leave it unset to keep every mass. Delete `untargeted_search_space.csv` after you change the list so the search space is built again.
+
+### Fixed
+
+- Targeted runs keep the five loudest peaks in each compound window before integration and MS1 association. Noise peaks in a wide retention-time window are no longer integrated or read as spectra. `min_area` still decides which of those peaks is reported.
+
 ## [0.5.1] - 2026-11-10
 
 ### Changed

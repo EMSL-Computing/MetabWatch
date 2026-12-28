@@ -93,7 +93,7 @@ def test_untargeted_calls_add_peak_metrics_after_integrate(
         / "src"
         / "presets"
         / "rp_metab_pnnl"
-        / "corems.toml"
+        / "corems_untargeted.toml"
     )
     out = tmp_path / "untargeted_search_space.csv"
     fake = _FakeLcms()
@@ -133,6 +133,53 @@ def test_untargeted_calls_add_peak_metrics_after_integrate(
     assert "tailing_factor" not in fake.parameters.lc_ms.mass_feature_attribute_filter_dict
     assert out.is_file()
     assert list(result["compound_name"]) == ["feature_001", "feature_002"]
+
+
+def test_exclusion_list_drops_matches_before_top_n(
+    tmp_path: Path, monkeypatch
+) -> None:
+    raw = tmp_path / "Pool.raw"
+    raw.write_bytes(b"x")
+    params = (
+        Path(__file__).resolve().parents[1]
+        / "src"
+        / "presets"
+        / "rp_metab_pnnl"
+        / "corems_untargeted.toml"
+    )
+    out = tmp_path / "untargeted_search_space.csv"
+    exclude = tmp_path / "exclude.csv"
+    exclude.write_text("mz\n100.1\n", encoding="utf-8")
+    fake = _FakeLcms(
+        {
+            1: _FakeFeature(100.1, 1.2, 1.0e6),
+            2: _FakeFeature(150.2, 2.3, 5.0e5),
+            3: _FakeFeature(200.3, 3.4, 1.0e5),
+        }
+    )
+
+    class _FakeParser:
+        def __init__(self, raw_file: Path) -> None:
+            self.raw_file = raw_file
+
+        def get_lcms_obj(self, spectra: str = "ms1") -> _FakeLcms:
+            return fake
+
+    monkeypatch.setattr(
+        "metabwatch.processor.untargeted.ImportMassSpectraThermoMSFileReader",
+        _FakeParser,
+    )
+
+    result = build_untargeted_search_space(
+        raw_file=raw,
+        params_path=params,
+        output_csv=out,
+        top_n=1,
+        mz_tolerance_ppm=5.0,
+        exclude_mz=exclude,
+    )
+    assert result["mz"].tolist() == [150.2]
+    assert result["compound_name"].tolist() == ["feature_001"]
 
 
 def test_peak_metric_value_reads_corems_private_gaussian() -> None:
@@ -181,7 +228,7 @@ def test_untargeted_top_n_is_applied_after_dropping_c13(
         / "src"
         / "presets"
         / "rp_metab_pnnl"
-        / "corems.toml"
+        / "corems_untargeted.toml"
     )
     out = tmp_path / "untargeted_search_space.csv"
     # Largest peak is a 13C satellite; after the drop, top_n=2 keeps the two
@@ -232,7 +279,7 @@ def test_untargeted_skips_locked_mismatch_before_ms1_load(
         / "src"
         / "presets"
         / "rp_metab_pnnl"
-        / "corems.toml"
+        / "corems_untargeted.toml"
     )
     out = tmp_path / "untargeted_search_space.csv"
 

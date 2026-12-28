@@ -13,7 +13,8 @@ What to do next
    at least one compound for the polarity you are acquiring (positive or
    negative).
 2. Optionally edit corems.toml if you need different CoreMS settings.
-   It is a copy of the PNNL Standard RP Metabolomics method.
+   It is a copy of the PNNL Standard RP Metabolomics file for the search
+   mode you chose (targeted or untargeted).
 3. In MetabWatch, Config source should already be Custom JSON pointing at
    metabwatch_config.json. Click Start.
 4. To reuse later: Custom JSON -> Browse -> this metabwatch_config.json.
@@ -50,7 +51,7 @@ output_folder
 
 corems_params
     Path to corems.toml in this folder. That file is a copy of the
-    PNNL Standard RP Metabolomics CoreMS settings.
+    PNNL Standard RP Metabolomics CoreMS settings for this search mode.
 
 targeted
     true  = look for the compounds listed in monitored_compounds.csv
@@ -76,6 +77,14 @@ top_n  (untargeted only)
     How many of the largest peaks from the first matching file to
     keep as the search list, after dropping likely 13C isotopologues.
     Default is 100.
+
+exclude_mz  (untargeted, optional)
+    Path to exclude_mz.csv in this folder, when you chose an exclusion
+    list in Create custom config. That CSV has one mz column. A peak
+    within mz_tolerance_ppm of a listed mass is left out of the search
+    list before top_n. Omit this key to keep every mass. If you change
+    the list after a run, delete untargeted_search_space.csv in the
+    output folder so the list is built again.
 
 mz_tolerance_ppm
     How close a measured m/z must be to a listed compound, in parts

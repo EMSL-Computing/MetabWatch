@@ -15,10 +15,11 @@ metabwatch --method hilic_metab_pnnl --search targeted \
 
 | Flag | Values | Meaning |
 |------|--------|---------|
-| `--method` | `hilic_metab_pnnl`, `hilic_metab_olympic_eclipse01`, `rp_metab_pnnl`, `rp_metab_olympic_eclipse01` | Packaged method (CoreMS settings + QC list). Olympic / Eclipse 01 keys use a tighter RT window. |
+| `--method` | `hilic_metab_pnnl`, `hilic_metab_olympic_eclipse01`, `rp_metab_pnnl`, `rp_metab_olympic_eclipse01` | Packaged method (CoreMS settings + QC list). `--search` picks `corems_targeted.toml` or `corems_untargeted.toml`. Olympic / Eclipse 01 keys use a tighter compound RT window. |
 | `--search` | `targeted`, `untargeted` | Targeted matches the packaged QC list. Untargeted builds a list from the first matching file. |
 | `--polarity` | `positive`, `negative` | Optional. Locks the results folder before the first sample. Omit to lock from the first successful file. |
 | `--run-filter` | text | Run filter. Optional. Only process files whose name contains this text (not case-sensitive). Same as the GUI **Run filter** field. The method’s sample-name filter still applies. |
+| `--exclude-mz` | path | Untargeted only. CSV of m/z values to leave out of the search list. Same as the GUI **Exclude m/z** field and JSON `exclude_mz`. |
 | `--input` / `-i` | path | Folder of Thermo `.raw` files |
 | `--output` / `-o` | path | Results folder |
 
@@ -74,11 +75,15 @@ folder’s `README.txt` for operator help; this section is the field list.
 | `rt_tolerance` | `0.5` | How close retention time must be (minutes) |
 | `min_area` | `5000` | Ignore smaller peaks |
 | `top_n` | `100` | How many largest peaks to keep when untargeted (after dropping 13C isotopologues) |
+| `exclude_mz` | unset | Untargeted only. Path to a CSV with an `mz` column. Peaks within `mz_tolerance_ppm` of a listed mass are dropped before Top N. |
 | `polarity` | unset | `positive` or `negative`. Omit to lock from the first successful file. |
 | `run-filter` | `""` | Run filter. Extra file-name substring. Empty = no extra filter. Same as the GUI **Run filter** field and `--run-filter`. |
 
 Leave `poll_interval_sec`, `stability_wait_sec`, `discovery_mode`, retries, and
 plot flags at defaults unless you have a reason.
+
+`min_area` is applied after peak detection. It changes which peaks are written
+and leaves the detection work the same.
 
 ### Compound CSV columns (targeted)
 
@@ -94,7 +99,7 @@ Example: `Caffeine,[M+H]+,195.0877,4.20,positive`
 {
   "input_folder": "data/raw_positive",
   "output_folder": "data/results_hilic_pos",
-  "corems_params": "src/presets/hilic_metab_pnnl/corems.toml",
+  "corems_params": "src/presets/hilic_metab_pnnl/corems_targeted.toml",
   "targeted": true,
   "qc_compounds": "src/presets/hilic_metab_pnnl/qc_compounds.csv",
   "sample_name_regex": "QC_Metab_(.+)",
@@ -105,10 +110,18 @@ Example: `Caffeine,[M+H]+,195.0877,4.20,positive`
 ```
 
 Untargeted: set `"targeted": false`, omit `qc_compounds`, add `"top_n": 100` and
-a pool filter such as `"(?i)Pool"`. The first matching file builds
+a pool filter such as `"(?i)Pool"`. Preset untargeted runs keep mass-feature
+apexes from 1.2 min through the end of the run. The first matching file builds
 `untargeted_search_space.csv` in the results folder (largest `top_n` peaks
-after dropping likely 13C isotopologues). Later files reuse that list. Delete
-the CSV to rebuild.
+after dropping likely 13C isotopologues). Optional `exclude_mz` is a CSV with
+an `mz` column; peaks within `mz_tolerance_ppm` of a listed mass are dropped
+before Top N. Later files reuse that list. Delete the CSV to rebuild.
+
+```csv
+mz
+146.0453
+176.0112
+```
 
 ## One polarity per results folder
 

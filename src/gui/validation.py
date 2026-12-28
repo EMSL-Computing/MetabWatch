@@ -29,6 +29,7 @@ class GuiRunRequest:
     search: str | None = None
     polarity: str | None = None
     project_id: str | None = None
+    exclude_mz: str | None = None
     input_folder: str | None = None
     output_folder: str | None = None
     config_path: str | None = None
@@ -71,6 +72,12 @@ def validate_request(req: GuiRunRequest) -> str | None:
         input_path = Path(input_text).expanduser()
         if not input_path.is_dir():
             return f"Input folder does not exist or is not a directory:\n{input_path}"
+        if (req.search or "").strip().lower() == "untargeted":
+            exclude_text = (req.exclude_mz or "").strip()
+            if exclude_text:
+                exclude_path = Path(exclude_text).expanduser()
+                if not exclude_path.is_file():
+                    return f"Exclusion list not found:\n{exclude_path}"
         return None
 
     if req.source == "json":
@@ -108,6 +115,11 @@ def resolve_config(req: GuiRunRequest) -> PipelineConfig:
     assert req.output_folder is not None
     polarity_key = (req.polarity or "auto").strip().lower()
     polarity = None if polarity_key == "auto" else polarity_key
+    exclude_mz = None
+    if (req.search or "").strip().lower() == "untargeted":
+        exclude_text = (req.exclude_mz or "").strip()
+        if exclude_text:
+            exclude_mz = Path(exclude_text).expanduser()
     return build_pipeline_config(
         req.method,
         req.search,
@@ -115,4 +127,5 @@ def resolve_config(req: GuiRunRequest) -> PipelineConfig:
         Path(req.output_folder.strip()).expanduser(),
         polarity=polarity,
         project_id=req.project_id or "",
+        exclude_mz=exclude_mz,
     )

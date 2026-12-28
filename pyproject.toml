@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "metabwatch"
-version = "0.5.1"
+version = "0.6.0"
 description = "MetabWatch: automated LC–MS metabolomics QC watcher for Thermo .raw files"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -36,7 +36,7 @@ dependencies = [
     "pandas",
     "matplotlib",
     "tqdm",
-    "CoreMS==4.1.0",
+    "CoreMS==4.2.0",
     "watchdog>=4.0.0",
 ]
 

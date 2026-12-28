@@ -12,6 +12,7 @@ from metabwatch.gui.starter import (
     COMPOUNDS_CSV_COLUMNS,
     COMPOUNDS_CSV_FILENAME,
     CONFIG_FILENAME,
+    EXCLUDE_MZ_FILENAME,
     COREMS_FILENAME,
     DEFAULT_CONFIG_FOLDER_NAME,
     PACKAGED_CSV_FILENAME,
@@ -112,6 +113,9 @@ def test_untargeted_write_skips_qc_csv_and_loads(tmp_path: Path) -> None:
 
     assert (dest / CONFIG_FILENAME).is_file()
     assert (dest / COREMS_FILENAME).is_file()
+    assert (dest / COREMS_FILENAME).read_bytes() == (
+        rp_packaged_dir() / "corems_untargeted.toml"
+    ).read_bytes()
     assert (dest / README_FILENAME).is_file()
     assert (dest / README_FILENAME).read_text(encoding="utf-8") == starter_readme_text()
     assert not (dest / COMPOUNDS_CSV_FILENAME).exists()
@@ -128,6 +132,42 @@ def test_untargeted_write_skips_qc_csv_and_loads(tmp_path: Path) -> None:
     assert cfg.search_space.top_n == 100
     assert cfg.polarity is None
     assert cfg.watcher.project_id == ""
+    assert cfg.search_space.exclude_mz is None
+    assert not (dest / EXCLUDE_MZ_FILENAME).exists()
+
+
+def test_untargeted_starter_copies_exclusion_list(tmp_path: Path) -> None:
+    source = tmp_path / "masses.csv"
+    source.write_text("mz,note\n146.0453,peg\n", encoding="utf-8")
+    settings = _settings(tmp_path, targeted=False)
+    settings = StarterSettings(
+        input_folder=settings.input_folder,
+        output_folder=settings.output_folder,
+        targeted=False,
+        exclude_mz=str(source),
+    )
+    dest = tmp_path / "starter"
+    write_rp_starter_folder(dest, settings)
+    copied = dest / EXCLUDE_MZ_FILENAME
+    assert copied.read_text(encoding="utf-8") == source.read_text(encoding="utf-8")
+    payload = json.loads((dest / CONFIG_FILENAME).read_text(encoding="utf-8"))
+    assert Path(payload["exclude_mz"]) == copied.resolve()
+    cfg = load_pipeline_config(dest / CONFIG_FILENAME)
+    assert cfg.search_space.exclude_mz == copied.resolve()
+
+
+def test_targeted_form_drops_exclusion_list(tmp_path: Path) -> None:
+    settings = settings_from_form(
+        input_folder=str(tmp_path),
+        output_folder=str(tmp_path / "out"),
+        targeted=True,
+        mz_tolerance_ppm="5",
+        rt_tolerance="0.4",
+        min_area="20000",
+        sample_name_regex="",
+        exclude_mz=str(tmp_path / "missing.csv"),
+    )
+    assert settings.exclude_mz == ""
 
 
 def test_starter_writes_polarity_and_project_id(tmp_path: Path) -> None:
@@ -211,7 +251,7 @@ def test_numeric_defaults_match_rp_thresholds(tmp_path: Path) -> None:
 
 def test_packaged_rp_assets_unchanged_after_write(tmp_path: Path) -> None:
     packaged = rp_packaged_dir()
-    toml_src = packaged / COREMS_FILENAME
+    toml_src = packaged / "corems_targeted.toml"
     csv_src = packaged / PACKAGED_CSV_FILENAME
     toml_before = toml_src.read_bytes()
     csv_before = csv_src.read_bytes()
@@ -450,7 +490,10 @@ def test_settings_from_form_defaults_and_errors(tmp_path: Path) -> None:
 
 
 def test_starter_button_stays_enabled_on_preset_source() -> None:
-    import tkinter as tk
+    try:
+        import tkinter as tk
+    except ImportError as exc:
+        pytest.skip(f"tkinter not usable: {exc}")
 
     from metabwatch.gui.app import MetabWatchApp
 
@@ -477,7 +520,10 @@ def test_starter_button_stays_enabled_on_preset_source() -> None:
 
 
 def test_starter_dialog_fits_untargeted_top_n() -> None:
-    import tkinter as tk
+    try:
+        import tkinter as tk
+    except ImportError as exc:
+        pytest.skip(f"tkinter not usable: {exc}")
 
     from metabwatch.gui.app import StarterConfigDialog
 

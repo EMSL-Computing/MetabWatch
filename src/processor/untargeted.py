@@ -20,6 +20,7 @@ import pandas as pd
 from corems.encapsulation.input.parameter_from_json import load_and_set_toml_parameters_lcms
 from corems.mass_spectra.input.rawFileReader import ImportMassSpectraThermoMSFileReader
 
+from metabwatch.exclude_mz import drop_excluded_mz, load_exclude_mz
 from metabwatch.pipeline_queue import (
     close_thermo_reader,
     polarity_from_lcms,
@@ -143,6 +144,7 @@ def build_untargeted_search_space(
     top_n: int,
     mz_tolerance_ppm: float,
     expected_polarity: str | None = None,
+    exclude_mz: Path | None = None,
 ) -> pd.DataFrame:
     """Run untargeted peak picking on `raw_file` and write a top-N search-space CSV.
 
@@ -163,6 +165,9 @@ def build_untargeted_search_space(
         path, but accepted to keep the signature symmetric with downstream code.
     expected_polarity : str | None
         When set (from the pipeline manifest), CoreMS polarity must match.
+    exclude_mz : Path | None
+        Optional CSV of m/z values. Matching features are removed before the
+        top-N cut, using ``mz_tolerance_ppm``. ``None`` keeps every feature.
 
     Returns
     -------
@@ -242,6 +247,21 @@ def build_untargeted_search_space(
                 "CoreMS untargeted features missing required columns: "
                 + ", ".join(missing)
                 + " (integration may have failed)"
+            )
+
+        if exclude_mz is not None:
+            listed = load_exclude_mz(exclude_mz)
+            before = len(mf_df)
+            mf_df = drop_excluded_mz(mf_df, listed, mz_tolerance_ppm)
+            print(
+                f"[untargeted] exclusion list: dropped {before - len(mf_df)} "
+                f"of {before} features "
+                f"({len(listed)} masses, {mz_tolerance_ppm:g} ppm)"
+            )
+        if mf_df.empty:
+            raise RuntimeError(
+                f"CoreMS produced 0 untargeted mass features for {raw_file.name} "
+                "(after integration / quality filter / clustering / exclusion list)"
             )
 
         ranked = mf_df.sort_values("area", ascending=False).reset_index(drop=True)

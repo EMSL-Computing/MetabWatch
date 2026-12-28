@@ -67,6 +67,7 @@ class MetabWatchApp(ttk.Frame):
         self.search_var = tk.StringVar(value="targeted")
         self.polarity_var = tk.StringVar(value="auto")
         self.project_id_var = tk.StringVar()
+        self.exclude_mz_var = tk.StringVar()
         self.input_var = tk.StringVar()
         self.output_var = tk.StringVar()
         self.config_var = tk.StringVar()
@@ -178,6 +179,19 @@ class MetabWatchApp(ttk.Frame):
             self.preset_frame, textvariable=self.project_id_var
         )
         self.project_id_entry.grid(row=prow, column=1, sticky="ew", pady=2)
+        prow += 1
+
+        self.exclude_mz_label = ttk.Label(self.preset_frame, text="Exclude m/z")
+        self.exclude_mz_label.grid(row=prow, column=0, sticky="w", pady=2)
+        self.exclude_mz_entry = ttk.Entry(
+            self.preset_frame, textvariable=self.exclude_mz_var
+        )
+        self.exclude_mz_entry.grid(row=prow, column=1, sticky="ew", pady=2, padx=(0, 6))
+        self.exclude_mz_browse = ttk.Button(
+            self.preset_frame, text="Browse…", command=self._browse_exclude_mz
+        )
+        self.exclude_mz_browse.grid(row=prow, column=2, pady=2)
+        self._exclude_mz_row = prow
         prow += 1
 
         self.polarity_label = ttk.Label(self.preset_frame, text="Polarity")
@@ -366,6 +380,13 @@ class MetabWatchApp(ttk.Frame):
         )
         add_hover(
             self._tooltips,
+            self.exclude_mz_label,
+            self.exclude_mz_entry,
+            self.exclude_mz_browse,
+            text=MAIN_HOVER["exclude_mz"],
+        )
+        add_hover(
+            self._tooltips,
             self.polarity_label,
             self.polarity_auto,
             self.polarity_positive,
@@ -409,6 +430,34 @@ class MetabWatchApp(ttk.Frame):
         self.summary_var.set(
             preset_summary_text(self.method_var.get(), self.search_var.get())
         )
+        self._sync_exclude_mz_row()
+
+    def _sync_exclude_mz_row(self) -> None:
+        """Show the exclusion-list row only for untargeted preset runs."""
+        if self.search_var.get() == "untargeted":
+            self.exclude_mz_label.grid(
+                row=self._exclude_mz_row, column=0, sticky="w", pady=2
+            )
+            self.exclude_mz_entry.grid(
+                row=self._exclude_mz_row,
+                column=1,
+                sticky="ew",
+                pady=2,
+                padx=(0, 6),
+            )
+            self.exclude_mz_browse.grid(row=self._exclude_mz_row, column=2, pady=2)
+        else:
+            self.exclude_mz_label.grid_remove()
+            self.exclude_mz_entry.grid_remove()
+            self.exclude_mz_browse.grid_remove()
+
+    def _browse_exclude_mz(self) -> None:
+        path = filedialog.askopenfilename(
+            title="Select m/z exclusion list",
+            filetypes=[("CSV files", "*.csv"), ("All files", "*.*")],
+        )
+        if path:
+            self.exclude_mz_var.set(path)
 
     def _on_method_selected(self, _event: object | None = None) -> None:
         key = self._method_keys_by_label.get(self.method_name_var.get())
@@ -424,6 +473,8 @@ class MetabWatchApp(ttk.Frame):
             self.search_targeted,
             self.search_untargeted,
             self.project_id_entry,
+            self.exclude_mz_entry,
+            self.exclude_mz_browse,
             self.polarity_auto,
             self.polarity_positive,
             self.polarity_negative,
@@ -488,6 +539,7 @@ class MetabWatchApp(ttk.Frame):
             search=self.search_var.get(),
             polarity=self.polarity_var.get(),
             project_id=self.project_id_var.get(),
+            exclude_mz=self.exclude_mz_var.get(),
             input_folder=self.input_var.get(),
             output_folder=self.output_var.get(),
             config_path=self.config_var.get(),
@@ -548,6 +600,8 @@ class MetabWatchApp(ttk.Frame):
                 self.search_targeted,
                 self.search_untargeted,
                 self.project_id_entry,
+                self.exclude_mz_entry,
+                self.exclude_mz_browse,
                 self.polarity_auto,
                 self.polarity_positive,
                 self.polarity_negative,
@@ -716,6 +770,7 @@ class StarterConfigDialog(tk.Toplevel):
         self.min_area_var = tk.StringVar(value=_fmt_starter_number(RP_MIN_AREA))
         self.regex_var = tk.StringVar(value=default_sample_name_regex(True))
         self.top_n_var = tk.StringVar(value=str(RP_TOP_N))
+        self.exclude_mz_var = tk.StringVar()
         self.save_in_var = tk.StringVar()
         self.folder_name_var = tk.StringVar(value=DEFAULT_CONFIG_FOLDER_NAME)
 
@@ -846,6 +901,19 @@ class StarterConfigDialog(tk.Toplevel):
         self._top_n_row = row
         row += 1
 
+        self.exclude_mz_label = ttk.Label(body, text="Exclude m/z (optional)")
+        self.exclude_mz_label.grid(row=row, column=0, sticky="w", pady=2)
+        self.exclude_mz_entry = ttk.Entry(body, textvariable=self.exclude_mz_var, width=64)
+        self.exclude_mz_entry.grid(
+            row=row, column=1, sticky="ew", pady=2, padx=(0, 6)
+        )
+        self.exclude_mz_browse = ttk.Button(
+            body, text="Browse…", command=self._browse_exclude_mz
+        )
+        self.exclude_mz_browse.grid(row=row, column=2, pady=2)
+        self._exclude_mz_row = row
+        row += 1
+
         self.save_in_label = ttk.Label(body, text="Save in")
         self.save_in_label.grid(row=row, column=0, sticky="w", pady=2)
         self.save_in_entry = ttk.Entry(body, textvariable=self.save_in_var, width=64)
@@ -944,6 +1012,13 @@ class StarterConfigDialog(tk.Toplevel):
         )
         add_hover(
             self._tooltips,
+            self.exclude_mz_label,
+            self.exclude_mz_entry,
+            self.exclude_mz_browse,
+            text=STARTER_HOVER["exclude_mz"],
+        )
+        add_hover(
+            self._tooltips,
             self.save_in_label,
             self.save_in_entry,
             text=STARTER_HOVER["save_in"],
@@ -963,6 +1038,9 @@ class StarterConfigDialog(tk.Toplevel):
         if targeted:
             self.top_n_label.grid_remove()
             self.top_n_entry.grid_remove()
+            self.exclude_mz_label.grid_remove()
+            self.exclude_mz_entry.grid_remove()
+            self.exclude_mz_browse.grid_remove()
         else:
             self.top_n_label.grid(
                 row=self._top_n_row, column=0, sticky="w", pady=2
@@ -970,6 +1048,17 @@ class StarterConfigDialog(tk.Toplevel):
             self.top_n_entry.grid(
                 row=self._top_n_row, column=1, sticky="w", pady=2
             )
+            self.exclude_mz_label.grid(
+                row=self._exclude_mz_row, column=0, sticky="w", pady=2
+            )
+            self.exclude_mz_entry.grid(
+                row=self._exclude_mz_row,
+                column=1,
+                sticky="ew",
+                pady=2,
+                padx=(0, 6),
+            )
+            self.exclude_mz_browse.grid(row=self._exclude_mz_row, column=2, pady=2)
         self._fit_dialog()
 
     def _fit_dialog(self) -> None:
@@ -995,6 +1084,15 @@ class StarterConfigDialog(tk.Toplevel):
         if path:
             self.output_var.set(path)
 
+    def _browse_exclude_mz(self) -> None:
+        path = filedialog.askopenfilename(
+            title="Select m/z exclusion list",
+            filetypes=[("CSV files", "*.csv"), ("All files", "*.*")],
+            parent=self,
+        )
+        if path:
+            self.exclude_mz_var.set(path)
+
     def _browse_save_in(self) -> None:
         path = filedialog.askdirectory(
             title="Choose where to create the new config folder",
@@ -1017,6 +1115,7 @@ class StarterConfigDialog(tk.Toplevel):
                 top_n=self.top_n_var.get(),
                 polarity=self.polarity_var.get(),
                 project_id=self.project_id_var.get(),
+                exclude_mz=self.exclude_mz_var.get(),
             )
             requested = requested_config_dir(
                 self.save_in_var.get(),

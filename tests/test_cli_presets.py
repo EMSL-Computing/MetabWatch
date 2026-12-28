@@ -109,6 +109,59 @@ def test_resolve_preset_project_id(tmp_path: Path) -> None:
     assert "(?i)Pool" in (cfg.watcher.sample_name_regex or "")
 
 
+def test_resolve_preset_exclude_mz(tmp_path: Path) -> None:
+    exclude = tmp_path / "exclude.csv"
+    exclude.write_text("mz\n146.0453\n", encoding="utf-8")
+    ns = parse_args(
+        [
+            "--method",
+            "hilic_metab_pnnl",
+            "--search",
+            "untargeted",
+            "--input",
+            str(tmp_path / "raw"),
+            "--output",
+            str(tmp_path / "out"),
+            "--exclude-mz",
+            str(exclude),
+        ]
+    )
+    cfg = resolve_config_from_args(ns)
+    assert cfg.search_space.exclude_mz == exclude.resolve()
+
+
+def test_resolve_rejects_exclude_mz_on_targeted(tmp_path: Path) -> None:
+    ns = parse_args(
+        [
+            "--method",
+            "hilic_metab_pnnl",
+            "--search",
+            "targeted",
+            "--input",
+            str(tmp_path / "raw"),
+            "--output",
+            str(tmp_path / "out"),
+            "--exclude-mz",
+            str(tmp_path / "exclude.csv"),
+        ]
+    )
+    with pytest.raises(ValueError, match="untargeted"):
+        resolve_config_from_args(ns)
+
+
+def test_resolve_rejects_exclude_mz_with_config(tmp_path: Path) -> None:
+    ns = parse_args(
+        [
+            "--config",
+            str(tmp_path / "c.json"),
+            "--exclude-mz",
+            str(tmp_path / "exclude.csv"),
+        ]
+    )
+    with pytest.raises(ValueError, match="exclude_mz"):
+        resolve_config_from_args(ns)
+
+
 def test_resolve_rejects_project_id_with_config(tmp_path: Path) -> None:
     ns = parse_args(
         [

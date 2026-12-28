@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from metabwatch.config import POLARITIES
+from metabwatch.exclude_mz import load_exclude_mz
 from metabwatch.presets import _asset_path
 
 CONFIG_FILENAME = "metabwatch_config.json"
@@ -24,6 +25,7 @@ README_FILENAME = "README.txt"
 README_TEMPLATE_FILENAME = "starter_readme.txt"
 PACKAGED_CSV_FILENAME = "qc_compounds.csv"
 COMPOUNDS_CSV_FILENAME = "monitored_compounds.csv"
+EXCLUDE_MZ_FILENAME = "exclude_mz.csv"
 COMPOUNDS_CSV_COLUMNS = (
     "compound_name",
     "ion_type",
@@ -57,6 +59,7 @@ class StarterSettings:
     top_n: int = RP_TOP_N
     polarity: str | None = None
     project_id: str = ""
+    exclude_mz: str = ""
 
     def resolved_regex(self) -> str:
         """Return the form regex, or the RP default for the search mode."""
@@ -80,9 +83,16 @@ def default_sample_name_regex(targeted: bool) -> str:
     return RP_TARGETED_REGEX if targeted else RP_UNTARGETED_REGEX
 
 
+def packaged_corems_filename(targeted: bool) -> str:
+    """Packaged RP CoreMS filename for targeted or untargeted search."""
+    if targeted:
+        return "corems_targeted.toml"
+    return "corems_untargeted.toml"
+
+
 def rp_packaged_dir() -> Path:
     """Directory of shipped RP CoreMS / QC files (read-only for this writer)."""
-    return _asset_path(RP_METHOD, COREMS_FILENAME).parent
+    return _asset_path(RP_METHOD, packaged_corems_filename(True)).parent
 
 
 def normalize_config_folder_name(name: str) -> str:
@@ -147,6 +157,7 @@ def settings_from_form(
     top_n: str = "",
     polarity: str = "auto",
     project_id: str = "",
+    exclude_mz: str = "",
 ) -> StarterSettings:
     """Parse starter-form strings into :class:`StarterSettings`.
 
@@ -173,6 +184,7 @@ def settings_from_form(
         top_n=_parse_int(top_n, "Top N peaks") if not targeted else RP_TOP_N,
         polarity=_parse_optional_polarity(polarity),
         project_id=str(project_id or "").strip(),
+        exclude_mz="" if targeted else str(exclude_mz or "").strip(),
     )
     validate_starter_settings(settings)
     return settings
@@ -201,6 +213,12 @@ def validate_starter_settings(settings: StarterSettings) -> None:
         raise ValueError(f"Sample-name filter is not a valid regex: {exc}") from exc
     if settings.polarity is not None and settings.polarity not in POLARITIES:
         raise ValueError("Polarity must be Auto, Positive, or Negative.")
+    exclude_text = str(settings.exclude_mz or "").strip()
+    if exclude_text and not settings.targeted:
+        exclude_path = Path(exclude_text).expanduser()
+        if not exclude_path.is_file():
+            raise ValueError(f"Exclusion list not found:\n{exclude_path}")
+        load_exclude_mz(exclude_path)
 
 
 def blank_compounds_csv_text() -> str:
@@ -243,6 +261,8 @@ def build_starter_payload(dest_dir: Path, settings: StarterSettings) -> dict[str
         payload["qc_compounds"] = str((dest / COMPOUNDS_CSV_FILENAME).resolve())
     else:
         payload["top_n"] = int(settings.top_n)
+        if str(settings.exclude_mz or "").strip():
+            payload["exclude_mz"] = str((dest / EXCLUDE_MZ_FILENAME).resolve())
     return payload
 
 
@@ -252,7 +272,7 @@ def write_rp_starter_folder(
     *,
     overwrite: bool = False,
 ) -> StarterWriteResult:
-    """Copy the RP CoreMS TOML into ``dest_dir`` and write starter files.
+    """Copy the RP CoreMS file for this search mode into ``dest_dir``.
 
     Targeted folders get a header-only ``monitored_compounds.csv`` (no packaged
     RP compound rows). Every folder gets ``README.txt`` from
@@ -293,6 +313,8 @@ def write_rp_starter_folder(
     planned = [dest / CONFIG_FILENAME, dest / COREMS_FILENAME, dest / README_FILENAME]
     if settings.targeted:
         planned.append(dest / COMPOUNDS_CSV_FILENAME)
+    elif str(settings.exclude_mz or "").strip():
+        planned.append(dest / EXCLUDE_MZ_FILENAME)
     existing = [path for path in planned if path.exists()]
     if existing and not overwrite:
         names = ", ".join(path.name for path in existing)
@@ -302,12 +324,17 @@ def write_rp_starter_folder(
 
     written: list[Path] = []
     toml_dest = dest / COREMS_FILENAME
-    shutil.copy2(_asset_path(RP_METHOD, COREMS_FILENAME), toml_dest)
+    source_name = packaged_corems_filename(settings.targeted)
+    shutil.copy2(_asset_path(RP_METHOD, source_name), toml_dest)
     written.append(toml_dest)
     if settings.targeted:
         csv_dest = dest / COMPOUNDS_CSV_FILENAME
         csv_dest.write_text(blank_compounds_csv_text(), encoding="utf-8")
         written.append(csv_dest)
+    elif str(settings.exclude_mz or "").strip():
+        exclude_dest = dest / EXCLUDE_MZ_FILENAME
+        shutil.copy2(Path(settings.exclude_mz).expanduser(), exclude_dest)
+        written.append(exclude_dest)
 
     readme_path = dest / README_FILENAME
     readme_path.write_text(starter_readme_text(), encoding="utf-8")

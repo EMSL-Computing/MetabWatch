@@ -23,6 +23,12 @@ MAIN_HOVER = {
         "(not case-sensitive). Leave empty to keep the usual sample filter "
         "(`QC_Metab_` or `Pool`) with no extra restriction."
     ),
+    "exclude_mz": (
+        "Optional CSV of m/z values to leave out of an untargeted list. "
+        "The file needs an mz column. A peak within the m/z tolerance of a "
+        "listed mass is dropped before Top N. Leave empty to keep every mass. "
+        "Shown for untargeted search only."
+    ),
     "polarity": (
         "Auto locks from the first successful file; Positive/Negative lock "
         "before the first sample. One polarity per output folder. "
@@ -57,6 +63,7 @@ STARTER_HOVER = {
     "top_n": (
         "How many of the largest peaks to keep after dropping likely 13C isotopologues."
     ),
+    "exclude_mz": MAIN_HOVER["exclude_mz"],
     "save_in": "Parent folder where the new config folder will be created.",
     "folder_name": (
         "Name of the new folder. If it already exists, you will be offered "
